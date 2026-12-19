@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import logoIcon from "../../../public/images/pixelmart-logo.png";
+import logoIcon from "../../../public/images/logo.png";
 
 type LogoSize = "sm" | "md" | "lg";
 
