@@ -1,3 +1,69 @@
 @import "tailwindcss";
-@plugin "daisyui";
+@custom-variant dark (&:where(.never-dark, .never-dark *));
+@plugin "daisyui" {
+  themes: light --default;
+}
+
+:root {
+  color-scheme: light;
+  --brand-primary: #059669;
+  --brand-primary-hover: #047857;
+  --brand-primary-soft: #ecfdf5;
+  --brand-secondary: #0d9488;
+  --brand-accent: #d97706;
+
+  --brand-ink: #0f1f1a;
+  --brand-muted: #475569;
+  --brand-bg: #f6faf8;
+  --brand-surface: #ffffff;
+  --brand-border: #dce7e2;
+
+  --brand-success: #16a34a;
+  --brand-warning: #d97706;
+  --brand-error: #dc2626;
+}
+
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  --color-primary: #059669;
+  --color-primary-content: #ffffff;
+  --color-secondary: #0d9488;
+  --color-secondary-content: #ffffff;
+  --color-accent: #d97706;
+  --color-accent-content: #ffffff;
+  --color-neutral: #0f1f1a;
+  --color-neutral-content: #f6faf8;
+  --color-base-100: #ffffff;
+  --color-base-200: #f6faf8;
+  --color-base-300: #dce7e2;
+  --color-base-content: #0f1f1a;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
+}
+
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-jakarta: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-primary-hover: var(--brand-primary-hover);
+  --color-brand-primary-soft: var(--brand-primary-soft);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-bg: var(--brand-bg);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-border: var(--brand-border);
+  --color-brand-success: var(--brand-success);
+  --color-brand-warning: var(--brand-warning);
+  --color-brand-error: var(--brand-error);
+}
+
+body {
+  background-color: var(--brand-bg);
+  color: var(--brand-ink);
+}
 
