@@ -30,7 +30,7 @@ interface NavbarProps {
 
 const NAV_LINKS = [
   { label: "Home", href: "/", icon: Home },
-  { label: "Explore Products", href: "/explore", icon: Compass },
+  { label: "Explore Products", href: "/products", icon: Compass },
   { label: "Become a Seller", href: "/become-seller", icon: Store },
 ] as const;
 

@@ -23,7 +23,7 @@ const ASSET_PREVIEWS = [
     icon: Layers,
     accentBg: "bg-brand-primary-soft text-brand-primary",
     previewType: "template",
-    href: "/explore?search=Templates",
+    href: "/products?search=Templates",
   },
   {
     title: "UI Kits & Systems",
@@ -34,7 +34,7 @@ const ASSET_PREVIEWS = [
     icon: Palette,
     accentBg: "bg-teal-50 text-brand-secondary",
     previewType: "uikit",
-    href: "/explore?search=UI%20Kits",
+    href: "/products?search=UI%20Kits",
   },
   {
     title: "Source Code",
@@ -45,7 +45,7 @@ const ASSET_PREVIEWS = [
     icon: Code2,
     accentBg: "bg-emerald-50 text-brand-primary-hover",
     previewType: "code",
-    href: "/explore?search=Source%20Code",
+    href: "/products?search=Source%20Code",
   },
   {
     title: "Graphics & E-Books",
@@ -56,7 +56,7 @@ const ASSET_PREVIEWS = [
     icon: BookOpen,
     accentBg: "bg-amber-50 text-brand-accent",
     previewType: "graphics",
-    href: "/explore?search=Illustrations",
+    href: "/products?search=Illustrations",
   },
 ] as const;
 
@@ -184,7 +184,7 @@ export default function Banner() {
             {/* Primary & Secondary CTAs */}
             <div className="grid grid-cols-1 gap-3 pt-1 sm:inline-grid sm:grid-cols-2">
               <Link
-                href="/explore"
+                href="/products"
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 text-sm font-semibold text-white shadow-xs transition-all duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 <span>Explore Products</span>

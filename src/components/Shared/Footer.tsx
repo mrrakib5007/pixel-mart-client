@@ -5,7 +5,7 @@ import Logo from "@/components/Shared/Logo";
 
 const QUICK_LINKS = [
   { label: "Home", href: "/" },
-  { label: "Explore Products", href: "/explore" },
+  { label: "Explore Products", href: "/products" },
   { label: "Become a Seller", href: "/become-seller" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },

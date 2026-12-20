@@ -7,7 +7,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Star, User } from "lucide-react";
 
 export interface ProductCardItem {
-  id: string;
+  id?: string;
+  _id?: string;
+  slug?: string;
   name: string;
   category: string;
   thumbnail: string;
@@ -24,6 +26,7 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, index = 0 }: ProductCardProps) {
   const prefersReducedMotion = useReducedMotion();
+  const productHref = `/products/${product.slug || product.id || product._id}`;
 
   const hasDiscount =
     typeof product.discountPrice === "number" &&
@@ -54,7 +57,7 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
     >
       {/* Thumbnail */}
       <Link
-        href={`/products/${product.id}`}
+        href={productHref}
         className="relative block aspect-16/10 w-full overflow-hidden bg-brand-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         <Image
@@ -95,7 +98,7 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
         {/* Product Name */}
         <h3 className="font-jakarta line-clamp-2 min-h-12 text-base font-bold leading-snug text-brand-ink transition-colors group-hover:text-brand-primary">
           <Link
-            href={`/products/${product.id}`}
+            href={productHref}
             className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {product.name}
@@ -128,7 +131,7 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           </div>
 
           <Link
-            href={`/products/${product.id}`}
+            href={productHref}
             className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-primary px-4 text-xs font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:text-sm"
           >
             <span>View Details</span>
