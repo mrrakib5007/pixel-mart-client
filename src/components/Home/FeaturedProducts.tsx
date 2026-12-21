@@ -39,7 +39,7 @@ export default function FeaturedProducts() {
   return (
     <section
       aria-labelledby="featured-products-heading"
-      className="border-b border-brand-border bg-brand-surface py-14 sm:py-16 lg:py-20"
+      className="border-b border-brand-border bg-brand-bg py-14 sm:py-16 lg:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
