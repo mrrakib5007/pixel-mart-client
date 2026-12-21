@@ -52,8 +52,8 @@ export default function FeaturedProducts() {
               Featured Digital Products
             </h2>
             <p className="text-sm leading-relaxed text-brand-muted sm:text-base">
-              Handpicked templates, UI kits, software tools, AI subscriptions,
-              and digital assets ready for instant download.
+              Handpicked digital assets, templates, and tools ready for instant
+              download.
             </p>
           </div>
 

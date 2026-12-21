@@ -4,7 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Star, User } from "lucide-react";
+import { Star, User } from "lucide-react";
 
 export interface ProductCardItem {
   id?: string;
@@ -106,13 +106,18 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
         </h3>
 
         {/* Seller Name */}
-        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-brand-muted">
+        <p className="mt-2 inline-flex items-center gap-1.5 text-xs">
           <User className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
-          <span className="truncate">by {product.sellerName}</span>
+          <span className="truncate">
+            <span className="text-slate-400">by </span>
+            <span className="font-medium text-slate-700">
+              {product.sellerName}
+            </span>
+          </span>
         </p>
 
         {/* Price & View Details CTA */}
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-brand-border/80 pt-4">
+        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
           <div className="flex items-baseline gap-2">
             {hasDiscount ? (
               <>
@@ -132,10 +137,9 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
 
           <Link
             href={productHref}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-primary px-4 text-xs font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:text-sm"
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary px-4 text-xs font-semibold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:text-sm"
           >
             <span>View Details</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
