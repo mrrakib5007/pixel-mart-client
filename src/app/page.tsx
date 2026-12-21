@@ -3,6 +3,7 @@ import ShopByCategory from "@/components/Home/ShopByCategory";
 import FeaturedProducts from "@/components/Home/FeaturedProducts";
 import TrendingProducts from "@/components/Home/TrendingProducts";
 import FeaturedCreators from "@/components/Home/FeaturedCreators";
+import WhyChoosePixelMart from "@/components/Home/WhyChoosePixelMart";
 
 export default function Home() {
   return (
@@ -12,6 +13,7 @@ export default function Home() {
       <FeaturedProducts />
       <TrendingProducts />
       <FeaturedCreators />
+      <WhyChoosePixelMart />
     </main>
   );
 }
