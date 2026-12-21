@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { authClient, getDashboardPathByRole } from "@/lib/auth-client";
 
 interface LoginErrors {
   email?: string;
@@ -13,13 +14,24 @@ interface LoginErrors {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Allow only safe internal relative paths to prevent open-redirect attacks
+function getSafeRedirect(rawRedirect: string | null): string | null {
+  if (!rawRedirect) return null;
+  if (rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")) {
+    return rawRedirect;
+  }
+  return null;
+}
+
 export default function LoginClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/";
+  const safeRedirect = getSafeRedirect(searchParams.get("redirect"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<LoginErrors>({});
 
   const validate = (): LoginErrors => {
@@ -39,7 +51,7 @@ export default function LoginClient() {
     return nextErrors;
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationErrors = validate();
 
@@ -50,19 +62,43 @@ export default function LoginClient() {
     }
 
     setErrors({});
-    const payload = {
-      email: email.trim(),
-      password,
-      redirect,
-    };
+    setIsSubmitting(true);
 
-    console.log("Login form data:", payload);
-    toast.success("Login form submitted! Check console for data.");
+    try {
+      const { data, error } = await authClient.signIn.email({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (error) {
+        toast.error(error.message || "Invalid email or password.");
+        return;
+      }
+
+      toast.success("Logged in successfully!");
+      const userRole = (data?.user as { role?: string } | undefined)?.role;
+      router.push(safeRedirect || getDashboardPathByRole(userRole));
+      router.refresh();
+    } catch {
+      toast.error("Unable to sign in. Please check your connection.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleGoogleLogin = () => {
-    console.log("Google login clicked", { redirect });
-    toast("Google login clicked (UI preview).");
+  const handleGoogleLogin = async () => {
+    try {
+      const callbackURL = `${window.location.origin}${safeRedirect || "/dashboard/buyer"}`;
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+      });
+      if (error) {
+        toast.error(error.message || "Google sign in is not configured.");
+      }
+    } catch {
+      toast.error("Unable to start Google sign in.");
+    }
   };
 
   return (
@@ -184,9 +220,17 @@ export default function LoginClient() {
 
           <button
             type="submit"
-            className="mt-2 flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-primary px-6 text-sm font-bold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            disabled={isSubmitting}
+            className="mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 text-sm font-bold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:cursor-not-allowed disabled:opacity-70"
           >
-            Sign In
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Signing In...</span>
+              </>
+            ) : (
+              <span>Sign In</span>
+            )}
           </button>
         </form>
 
@@ -202,7 +246,8 @@ export default function LoginClient() {
         <button
           type="button"
           onClick={handleGoogleLogin}
-          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-brand-border bg-brand-surface px-4 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:border-brand-primary/40 hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          disabled={isSubmitting}
+          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-brand-border bg-brand-surface px-4 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:border-brand-primary/40 hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:cursor-not-allowed disabled:opacity-70"
         >
           <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" aria-hidden="true">
             <path

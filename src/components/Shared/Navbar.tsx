@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 import Logo from "@/components/Shared/Logo";
+import { authClient, getDashboardPathByRole } from "@/lib/auth-client";
 import {
   Compass,
   Home,
@@ -35,15 +37,38 @@ const NAV_LINKS = [
 ] as const;
 
 function getDashboardHref(role: UserRole): string {
-  if (role === "Admin") return "/dashboard/admin";
-  if (role === "Seller") return "/dashboard/seller";
-  return "/dashboard/buyer";
+  return getDashboardPathByRole(role);
 }
 
-export default function Navbar({ user = null, onLogout }: NavbarProps) {
+export default function Navbar({ user: propUser = null, onLogout }: NavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { data: session } = authClient.useSession();
   const [openedPath, setOpenedPath] = useState<string | null>(null);
   const isDrawerOpen = openedPath === pathname;
+
+  const sessionUser = session?.user
+    ? {
+        name: session.user.name,
+        role: ((session.user as { role?: UserRole }).role || "Buyer") as UserRole,
+      }
+    : null;
+  const user = propUser || sessionUser;
+
+  const handleLogout = async () => {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    try {
+      await authClient.signOut();
+      toast.success("Logged out successfully.");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Failed to log out.");
+    }
+  };
 
   // Lock body scroll and listen for Escape when drawer is open
   useEffect(() => {
@@ -119,7 +144,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
                 </Link>
                 <button
                   type="button"
-                  onClick={onLogout}
+                  onClick={handleLogout}
                   className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-brand-primary px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -253,7 +278,7 @@ export default function Navbar({ user = null, onLogout }: NavbarProps) {
                 type="button"
                 onClick={() => {
                   setOpenedPath(null);
-                  onLogout?.();
+                  handleLogout();
                 }}
                 className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary px-4 text-sm font-medium text-white transition-colors hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >

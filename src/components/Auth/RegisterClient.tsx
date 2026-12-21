@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   CheckCircle2,
@@ -9,10 +10,13 @@ import {
   EyeOff,
   ImagePlus,
   Link2,
+  Loader2,
   Lock,
   Mail,
   User,
 } from "lucide-react";
+import { apiUrl } from "@/lib/api";
+import { authClient, getDashboardPathByRole } from "@/lib/auth-client";
 
 interface RegisterErrors {
   name?: string;
@@ -22,16 +26,22 @@ interface RegisterErrors {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 export default function RegisterClient() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [photoMode, setPhotoMode] = useState<"link" | "upload">("link");
-  const [photoUrl, setPhotoUrl] = useState("");
+  const [photoMode, setPhotoMode] = useState<"upload" | "link">("upload");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState(
+    "https://i.ibb.co.com/ycfgs7BG/profile.jpg"
+  );
   const [photoPreview, setPhotoPreview] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<RegisterErrors>({});
 
   const hasMinLength = password.length >= 6;
@@ -42,7 +52,6 @@ export default function RegisterClient() {
     const nextErrors: RegisterErrors = {};
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
-    const trimmedPhotoUrl = photoUrl.trim();
 
     if (!trimmedName) {
       nextErrors.name = "Name is required.";
@@ -54,15 +63,20 @@ export default function RegisterClient() {
       nextErrors.email = "Please enter a valid email address.";
     }
 
-    if (photoMode === "link") {
-      if (!trimmedPhotoUrl) {
-        nextErrors.profilePhoto = "Profile photo link is required.";
-      } else if (!/^https?:\/\/.+/i.test(trimmedPhotoUrl)) {
-        nextErrors.profilePhoto =
-          "Please enter a valid image URL starting with http:// or https://.";
+    const trimmedPhotoUrl = photoUrl.trim();
+    if (photoMode === "upload") {
+      if (!photoFile) {
+        nextErrors.profilePhoto = "Please select a profile photo to upload.";
+      } else if (!ALLOWED_TYPES.has(photoFile.type)) {
+        nextErrors.profilePhoto = "Only JPG, PNG, and WEBP images are allowed.";
+      } else if (photoFile.size > MAX_PHOTO_SIZE) {
+        nextErrors.profilePhoto = "Image size must be 5MB or less.";
       }
-    } else if (!photoFile) {
-      nextErrors.profilePhoto = "Please select a profile photo to upload.";
+    } else if (!trimmedPhotoUrl) {
+      nextErrors.profilePhoto = "Profile photo URL is required.";
+    } else if (!/^https?:\/\/.+/i.test(trimmedPhotoUrl)) {
+      nextErrors.profilePhoto =
+        "Please enter a valid image URL starting with http:// or https://.";
     }
 
     if (!password) {
@@ -80,6 +94,7 @@ export default function RegisterClient() {
     setPhotoFile(file);
 
     if (file) {
+      setPhotoUrl("");
       const objectUrl = URL.createObjectURL(file);
       setPhotoPreview(objectUrl);
       if (errors.profilePhoto) {
@@ -90,7 +105,7 @@ export default function RegisterClient() {
     }
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validationErrors = validate();
 
@@ -101,26 +116,66 @@ export default function RegisterClient() {
     }
 
     setErrors({});
-    const payload = {
-      name: name.trim(),
-      email: email.trim(),
-      profilePhotoMode: photoMode,
-      profilePhoto:
-        photoMode === "link"
-          ? photoUrl.trim()
-          : photoFile
-            ? {
-                fileName: photoFile.name,
-                fileSize: photoFile.size,
-                fileType: photoFile.type,
-              }
-            : null,
-      password,
-      role: "Buyer",
-    };
+    setIsSubmitting(true);
 
-    console.log("Registration form data:", payload);
-    toast.success("Registration successful! Check console for form data.");
+    try {
+      let imageUrl = photoUrl.trim();
+
+      // Upload profile photo to ImgBB when upload tab is active
+      if (photoMode === "upload" && photoFile) {
+        const formData = new FormData();
+        formData.append("image", photoFile);
+
+        const uploadRes = await fetch(apiUrl("/api/upload"), {
+          method: "POST",
+          body: formData,
+        });
+        const uploadJson = await uploadRes.json();
+
+        if (!uploadRes.ok || !uploadJson.data?.url) {
+          toast.error(uploadJson.message || "Failed to upload profile photo.");
+          return;
+        }
+        imageUrl = uploadJson.data.url;
+      }
+
+      // Register user via Better Auth
+      const { data, error } = await authClient.signUp.email({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        image: imageUrl,
+      });
+
+      if (error) {
+        toast.error(error.message || "Registration failed. Please try again.");
+        return;
+      }
+
+      toast.success("Account created successfully!");
+      const userRole = (data?.user as { role?: string } | undefined)?.role;
+      router.push(getDashboardPathByRole(userRole));
+      router.refresh();
+    } catch {
+      toast.error("Something went wrong. Please check your connection.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignup = async () => {
+    try {
+      const callbackURL = `${window.location.origin}/dashboard/buyer`;
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+      });
+      if (error) {
+        toast.error(error.message || "Google sign up is not configured.");
+      }
+    } catch {
+      toast.error("Unable to start Google sign up.");
+    }
   };
 
   return (
@@ -228,7 +283,7 @@ export default function RegisterClient() {
             )}
           </div>
 
-          {/* Profile Photo (Direct Link or ImgBB Upload) */}
+          {/* Profile Photo (Upload or Image Link Tab) */}
           <div>
             <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-sm font-semibold text-brand-ink">
@@ -236,21 +291,6 @@ export default function RegisterClient() {
               </span>
 
               <div className="grid w-full grid-cols-2 rounded-lg border border-brand-border bg-brand-bg p-0.5 text-xs sm:inline-flex sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPhotoMode("link");
-                    setErrors((prev) => ({ ...prev, profilePhoto: undefined }));
-                  }}
-                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 font-medium transition-colors sm:py-1 ${
-                    photoMode === "link"
-                      ? "bg-brand-primary text-white"
-                      : "text-brand-muted hover:text-brand-ink"
-                  }`}
-                >
-                  <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>Image Link</span>
-                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -266,10 +306,68 @@ export default function RegisterClient() {
                   <ImagePlus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>Upload</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPhotoMode("link");
+                    setErrors((prev) => ({ ...prev, profilePhoto: undefined }));
+                  }}
+                  className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 font-medium transition-colors sm:py-1 ${
+                    photoMode === "link"
+                      ? "bg-brand-primary text-white"
+                      : "text-brand-muted hover:text-brand-ink"
+                  }`}
+                >
+                  <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>Image Link</span>
+                </button>
               </div>
             </div>
 
-            {photoMode === "link" ? (
+            {photoMode === "upload" ? (
+              <label
+                htmlFor="register-photo-file"
+                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed bg-brand-bg px-4 py-3 transition-colors hover:border-brand-primary/50 ${
+                  errors.profilePhoto
+                    ? "border-brand-error"
+                    : "border-brand-border"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  {photoPreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photoPreview}
+                      alt="Profile preview"
+                      className="h-10 w-10 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-primary-soft text-brand-primary">
+                      <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-brand-ink">
+                      {photoFile ? photoFile.name : "Upload profile photo"}
+                    </p>
+                    <p className="text-[11px] text-brand-muted">
+                      JPG, PNG or WEBP (Max 5MB)
+                    </p>
+                  </div>
+                </div>
+                <input
+                  id="register-photo-file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleFileChange}
+                  aria-invalid={Boolean(errors.profilePhoto)}
+                  aria-describedby={
+                    errors.profilePhoto ? "register-photo-error" : undefined
+                  }
+                  className="sr-only"
+                />
+              </label>
+            ) : (
               <div className="relative">
                 <Link2
                   className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-brand-muted"
@@ -293,7 +391,7 @@ export default function RegisterClient() {
                   aria-describedby={
                     errors.profilePhoto ? "register-photo-error" : undefined
                   }
-                  placeholder="https://i.ibb.co/your-avatar.png"
+                  placeholder="https://i.ibb.co.com/ycfgs7BG/profile.jpg"
                   className={`h-11 w-full rounded-xl border bg-brand-bg pr-4 pl-10 text-sm text-brand-ink placeholder:text-brand-muted/70 focus:bg-brand-surface focus:outline-none ${
                     errors.profilePhoto
                       ? "border-brand-error focus:border-brand-error"
@@ -301,51 +399,6 @@ export default function RegisterClient() {
                   }`}
                 />
               </div>
-            ) : (
-              <label
-                htmlFor="register-photo-file"
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed bg-brand-bg px-4 py-3 transition-colors hover:border-brand-primary/50 ${
-                  errors.profilePhoto
-                    ? "border-brand-error"
-                    : "border-brand-border"
-                }`}
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  {photoPreview ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photoPreview}
-                      alt="Profile preview"
-                      className="h-9 w-9 shrink-0 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-primary-soft text-brand-primary">
-                      <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-brand-ink">
-                      {photoFile
-                        ? photoFile.name
-                        : "Choose an image for ImgBB upload"}
-                    </p>
-                    <p className="text-[11px] text-brand-muted">
-                      PNG, JPG or WEBP
-                    </p>
-                  </div>
-                </div>
-                <input
-                  id="register-photo-file"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  aria-invalid={Boolean(errors.profilePhoto)}
-                  aria-describedby={
-                    errors.profilePhoto ? "register-photo-error" : undefined
-                  }
-                  className="sr-only"
-                />
-              </label>
             )}
 
             {errors.profilePhoto && (
@@ -420,7 +473,9 @@ export default function RegisterClient() {
             <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
               <span
                 className={`inline-flex items-center gap-1 ${
-                  hasMinLength ? "font-semibold text-brand-primary" : "text-brand-muted"
+                  hasMinLength
+                    ? "font-semibold text-brand-primary"
+                    : "text-brand-muted"
                 }`}
               >
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -428,7 +483,9 @@ export default function RegisterClient() {
               </span>
               <span
                 className={`inline-flex items-center gap-1 ${
-                  hasUppercase ? "font-semibold text-brand-primary" : "text-brand-muted"
+                  hasUppercase
+                    ? "font-semibold text-brand-primary"
+                    : "text-brand-muted"
                 }`}
               >
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -436,7 +493,9 @@ export default function RegisterClient() {
               </span>
               <span
                 className={`inline-flex items-center gap-1 ${
-                  hasLowercase ? "font-semibold text-brand-primary" : "text-brand-muted"
+                  hasLowercase
+                    ? "font-semibold text-brand-primary"
+                    : "text-brand-muted"
                 }`}
               >
                 <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -447,9 +506,17 @@ export default function RegisterClient() {
 
           <button
             type="submit"
-            className="mt-2 flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-primary px-6 text-sm font-bold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+            disabled={isSubmitting}
+            className="mt-2 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 text-sm font-bold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:cursor-not-allowed disabled:opacity-70"
           >
-            Create Account
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Creating Account...</span>
+              </>
+            ) : (
+              <span>Create Account</span>
+            )}
           </button>
         </form>
 
@@ -464,11 +531,9 @@ export default function RegisterClient() {
         {/* Google Social Signup */}
         <button
           type="button"
-          onClick={() => {
-            console.log("Google signup clicked", { role: "Buyer" });
-            toast("Google signup clicked (UI preview).");
-          }}
-          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-brand-border bg-brand-surface px-4 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:border-brand-primary/40 hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+          onClick={handleGoogleSignup}
+          disabled={isSubmitting}
+          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-brand-border bg-brand-surface px-4 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:border-brand-primary/40 hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:cursor-not-allowed disabled:opacity-70"
         >
           <svg className="h-4.5 w-4.5" viewBox="0 0 24 24" aria-hidden="true">
             <path
