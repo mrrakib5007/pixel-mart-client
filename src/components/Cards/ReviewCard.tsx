@@ -44,10 +44,16 @@ export default function ReviewCard({ review, index = 0 }: ReviewCardProps) {
         ease: "easeOut",
       }}
       whileHover={prefersReducedMotion ? undefined : { y: -4 }}
-      className="flex h-full flex-col rounded-2xl border border-brand-border bg-brand-surface p-6 shadow-xs transition-shadow duration-200 hover:border-brand-primary/40 hover:shadow-md"
+      className="relative flex h-full flex-col rounded-2xl border border-brand-border bg-brand-surface p-6 shadow-xs transition-shadow duration-200 hover:border-brand-primary/40 hover:shadow-md"
     >
-      {/* Rating Stars & Quote Icon */}
-      <div className="mb-4 flex items-center justify-between gap-2">
+      {/* Top-right Quote Icon */}
+      <Quote
+        className="pointer-events-none absolute top-4 right-5 h-9 w-9 text-brand-primary/25"
+        aria-hidden="true"
+      />
+
+      {/* Rating Stars */}
+      <div className="mb-4 flex items-center gap-2 pr-10">
         <div
           aria-label={`Rated ${review.rating} out of 5 stars`}
           className="flex items-center gap-0.5"
@@ -70,11 +76,6 @@ export default function ReviewCard({ review, index = 0 }: ReviewCardProps) {
             {review.rating.toFixed(1)}
           </span>
         </div>
-
-        <Quote
-          className="h-5 w-5 text-brand-primary/30"
-          aria-hidden="true"
-        />
       </div>
 
       {/* Review Comment */}
