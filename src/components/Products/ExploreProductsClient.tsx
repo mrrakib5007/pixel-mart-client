@@ -181,15 +181,17 @@ export default function ExploreProductsClient() {
                 Explore Digital Products
               </h1>
               <p className="text-sm leading-relaxed text-brand-muted sm:text-base">
-                Browse templates, UI kits, AI subscriptions, marketing tools,
-                VPN &amp; security keys, source code, graphics, and e-books.
+                Discover digital templates, software tools, AI subscriptions,
+                and assets.
               </p>
             </div>
 
             <ProductSearch
-              key={search}
               initialQuery={search}
               onSearch={(q) => updateParams({ search: q || null })}
+              showButton={false}
+              liveSearch={true}
+              compact={true}
               showSuggestions={false}
               className="w-full lg:max-w-md"
             />

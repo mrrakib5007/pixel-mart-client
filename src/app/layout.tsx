@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
@@ -65,7 +66,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${poppins.variable} ${plusJakartaSans.variable} h-full antialiased`}
     >
       <body className={`${poppins.className} min-h-full flex flex-col`}>
-        <Navbar />
+        <Suspense
+          fallback={
+            <header className="h-16 w-full border-b border-brand-border bg-brand-surface sm:h-18" />
+          }
+        >
+          <Navbar />
+        </Suspense>
         <Toaster position="top-center" reverseOrder={false} />
         {children}
         <Footer />
