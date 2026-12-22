@@ -2,8 +2,7 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
-import Navbar from "@/components/Shared/Navbar";
-import Footer from "@/components/Shared/Footer";
+import AppShell from "@/components/Shared/AppShell";
 import { CartProvider } from "@/context/CartContext";
 import { Toaster } from "react-hot-toast";
 
@@ -68,16 +67,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className={`${poppins.className} min-h-full flex flex-col`}>
         <CartProvider>
-          <Suspense
-            fallback={
-              <header className="h-16 w-full border-b border-brand-border bg-brand-surface sm:h-18" />
-            }
-          >
-            <Navbar />
-          </Suspense>
           <Toaster position="top-center" reverseOrder={false} />
-          {children}
-          <Footer />
+          <Suspense fallback={<div className="min-h-screen bg-brand-bg" />}>
+            <AppShell>{children}</AppShell>
+          </Suspense>
         </CartProvider>
       </body>
     </html>

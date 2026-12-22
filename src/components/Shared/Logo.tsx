@@ -8,6 +8,7 @@ type LogoSize = "sm" | "md" | "lg";
 interface LogoProps {
   size?: LogoSize;
   showText?: boolean;
+  inverted?: boolean;
   href?: string | null;
   onClick?: () => void;
   className?: string;
@@ -40,6 +41,7 @@ const SIZE_STYLES: Record<
 export default function Logo({
   size = "md",
   showText = true,
+  inverted = false,
   href = "/",
   onClick,
   className = "",
@@ -62,9 +64,14 @@ export default function Logo({
       </span>
       {showText && (
         <span
-          className={`font-jakarta font-bold tracking-tight text-brand-ink ${styles.text}`}
+          className={`font-jakarta font-bold tracking-tight ${
+            inverted ? "text-white" : "text-brand-ink"
+          } ${styles.text}`}
         >
-          Pixel<span className="text-brand-primary">Mart</span>
+          Pixel
+          <span className={inverted ? "text-emerald-400" : "text-brand-primary"}>
+            Mart
+          </span>
         </span>
       )}
     </span>
