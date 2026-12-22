@@ -2,9 +2,9 @@ import { createAuthClient } from "better-auth/react";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 import { API_BASE_URL } from "@/lib/api";
 
-// Better Auth React client configured for cross-origin Express backend
+// Better Auth React client routed through same-origin Next.js proxy in browser
 export const authClient = createAuthClient({
-  baseURL: API_BASE_URL,
+  baseURL: typeof window !== "undefined" ? window.location.origin : API_BASE_URL,
   fetchOptions: {
     credentials: "include",
   },
