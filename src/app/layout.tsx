@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Shared/Navbar";
 import Footer from "@/components/Shared/Footer";
+import { CartProvider } from "@/context/CartContext";
 import { Toaster } from "react-hot-toast";
 
 const poppins = Poppins({
@@ -66,16 +67,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${poppins.variable} ${plusJakartaSans.variable} h-full antialiased`}
     >
       <body className={`${poppins.className} min-h-full flex flex-col`}>
-        <Suspense
-          fallback={
-            <header className="h-16 w-full border-b border-brand-border bg-brand-surface sm:h-18" />
-          }
-        >
-          <Navbar />
-        </Suspense>
-        <Toaster position="top-center" reverseOrder={false} />
-        {children}
-        <Footer />
+        <CartProvider>
+          <Suspense
+            fallback={
+              <header className="h-16 w-full border-b border-brand-border bg-brand-surface sm:h-18" />
+            }
+          >
+            <Navbar />
+          </Suspense>
+          <Toaster position="top-center" reverseOrder={false} />
+          {children}
+          <Footer />
+        </CartProvider>
       </body>
     </html>
   );

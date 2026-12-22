@@ -1,18 +1,21 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Logo from "@/components/Shared/Logo";
+import { useCart } from "@/context/CartContext";
 import { authClient, getDashboardPathByRole } from "@/lib/auth-client";
 import {
+  ChevronDown,
   Compass,
   Home,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
+  ShoppingCart,
   Store,
   UserPlus,
   X,
@@ -22,6 +25,8 @@ type UserRole = "Admin" | "Seller" | "Buyer";
 
 interface NavbarUser {
   name: string;
+  email?: string;
+  image?: string | null;
   role: UserRole;
 }
 
@@ -40,22 +45,73 @@ function getDashboardHref(role: UserRole): string {
   return getDashboardPathByRole(role);
 }
 
+function getInitials(name: string): string {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || "")
+      .join("") || "U"
+  );
+}
+
+function UserAvatar({
+  name,
+  image,
+  sizeClass = "h-9 w-9",
+}: {
+  name: string;
+  image?: string | null;
+  sizeClass?: string;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(image && failedSrc !== image);
+
+  return (
+    <span
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand-primary/25 bg-brand-primary-soft text-xs font-bold text-brand-primary ${sizeClass}`}
+    >
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image as string}
+          alt={name}
+          onError={() => setFailedSrc(image || null)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span>{getInitials(name)}</span>
+      )}
+    </span>
+  );
+}
+
 export default function Navbar({ user: propUser = null, onLogout }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = authClient.useSession();
-  const [openedPath, setOpenedPath] = useState<string | null>(null);
-  const isDrawerOpen = openedPath === pathname;
+  const { cartCount } = useCart();
 
-  const sessionUser = session?.user
+  const [openedPath, setOpenedPath] = useState<string | null>(null);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const isDrawerOpen = openedPath === pathname;
+  const isProfileMenuOpen = menuPath === pathname;
+
+  const sessionUser: NavbarUser | null = session?.user
     ? {
         name: session.user.name,
+        email: session.user.email,
+        image: session.user.image,
         role: ((session.user as { role?: UserRole }).role || "Buyer") as UserRole,
       }
     : null;
   const user = propUser || sessionUser;
 
   const handleLogout = async () => {
+    setMenuPath(null);
     if (onLogout) {
       onLogout();
       return;
@@ -89,6 +145,33 @@ export default function Navbar({ user: propUser = null, onLogout }: NavbarProps)
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isDrawerOpen]);
+
+  // Close desktop profile popup on outside click or Escape
+  useEffect(() => {
+    if (!isProfileMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setMenuPath(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuPath(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isProfileMenuOpen]);
 
   const isActiveRoute = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -127,30 +210,110 @@ export default function Navbar({ user: propUser = null, onLogout }: NavbarProps)
             })}
           </nav>
 
-          {/* Desktop Auth / Dashboard Actions */}
+          {/* Desktop Auth / Profile Popup */}
           <div className="hidden items-center gap-2.5 md:flex">
             {user ? (
-              <>
-                <Link
-                  href={dashboardHref}
-                  className={`inline-flex h-10 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
-                    pathname.startsWith("/dashboard")
-                      ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
-                      : "border-brand-border bg-brand-surface text-brand-ink hover:border-brand-primary/40 hover:bg-brand-bg"
-                  }`}
-                >
-                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                  <span>Dashboard</span>
-                </Link>
+              <div className="flex items-center gap-2.5">
+                {user.role === "Buyer" && (
+                  <Link
+                    href="/checkout"
+                    aria-label={`Shopping cart with ${cartCount} items`}
+                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-brand-ink transition-colors hover:border-brand-primary/40 hover:bg-brand-primary-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                  >
+                    <ShoppingCart className="h-4.5 w-4.5" aria-hidden="true" />
+                    {cartCount > 0 && (
+                      <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[10px] font-bold text-white">
+                        {cartCount}
+                      </span>
+                    )}
+                  </Link>
+                )}
+
+                <div ref={profileMenuRef} className="relative">
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-brand-primary px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                  onClick={() =>
+                    setMenuPath((prev) => (prev === pathname ? null : pathname))
+                  }
+                  aria-expanded={isProfileMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open profile menu"
+                  className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-brand-border bg-brand-surface py-1 pr-2.5 pl-1 transition-colors duration-150 hover:border-brand-primary/40 hover:bg-brand-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                  <span>Logout</span>
+                  <UserAvatar
+                    name={user.name}
+                    image={user.image}
+                    sizeClass="h-9 w-9"
+                  />
+                  <ChevronDown
+                    className={`h-4 w-4 text-brand-muted transition-transform duration-150 ${
+                      isProfileMenuOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
-              </>
+
+                {isProfileMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="User account menu"
+                    className="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-brand-border bg-brand-surface p-2 shadow-xl"
+                  >
+                    {/* User Info Header */}
+                    <div className="flex items-center gap-3 rounded-xl bg-brand-bg px-3 py-2.5">
+                      <UserAvatar
+                        name={user.name}
+                        image={user.image}
+                        sizeClass="h-10 w-10"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-jakarta text-sm font-bold text-brand-ink">
+                          {user.name}
+                        </p>
+                        {user.email && (
+                          <p className="truncate text-xs text-brand-muted">
+                            {user.email}
+                          </p>
+                        )}
+                        <span className="mt-1 inline-block rounded-full bg-brand-primary-soft px-2 py-0.5 text-[10px] font-semibold text-brand-primary">
+                          {user.role}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Navigation & Logout Actions */}
+                    <div className="mt-1.5 space-y-1">
+                      <Link
+                        href={dashboardHref}
+                        role="menuitem"
+                        onClick={() => setMenuPath(null)}
+                        className={`flex min-h-10 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                          pathname.startsWith("/dashboard")
+                            ? "bg-brand-primary-soft font-semibold text-brand-primary"
+                            : "text-brand-ink hover:bg-brand-bg"
+                        }`}
+                      >
+                        <LayoutDashboard
+                          className="h-4 w-4 text-brand-primary"
+                          aria-hidden="true"
+                        />
+                        <span>Dashboard</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={handleLogout}
+                        className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-brand-error transition-colors hover:bg-red-50"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+                </div>
+              </div>
             ) : (
               <>
                 <Link
@@ -249,18 +412,45 @@ export default function Navbar({ user: propUser = null, onLogout }: NavbarProps)
           })}
 
           {user && (
-            <Link
-              href={dashboardHref}
-              onClick={() => setOpenedPath(null)}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
-                pathname.startsWith("/dashboard")
-                  ? "bg-brand-primary-soft text-brand-primary font-semibold"
-                  : "text-brand-ink hover:bg-brand-bg"
-              }`}
-            >
-              <LayoutDashboard className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-              <span>Dashboard</span>
-            </Link>
+            <>
+              {user.role === "Buyer" && (
+                <Link
+                  href="/checkout"
+                  onClick={() => setOpenedPath(null)}
+                  className={`flex min-h-11 items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
+                    pathname === "/checkout"
+                      ? "bg-brand-primary-soft text-brand-primary font-semibold"
+                      : "text-brand-ink hover:bg-brand-bg"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <ShoppingCart
+                      className="h-4.5 w-4.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>Cart &amp; Checkout</span>
+                  </span>
+                  {cartCount > 0 && (
+                    <span className="rounded-full bg-brand-primary px-2 py-0.5 text-xs font-bold text-white">
+                      {cartCount}
+                    </span>
+                  )}
+                </Link>
+              )}
+
+              <Link
+                href={dashboardHref}
+                onClick={() => setOpenedPath(null)}
+                className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
+                  pathname.startsWith("/dashboard")
+                    ? "bg-brand-primary-soft text-brand-primary font-semibold"
+                    : "text-brand-ink hover:bg-brand-bg"
+                }`}
+              >
+                <LayoutDashboard className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                <span>Dashboard</span>
+              </Link>
+            </>
           )}
         </nav>
 
@@ -268,11 +458,25 @@ export default function Navbar({ user: propUser = null, onLogout }: NavbarProps)
         <div className="border-t border-brand-border p-4">
           {user ? (
             <div className="space-y-3">
-              <div className="rounded-xl bg-brand-bg px-3.5 py-2.5">
-                <p className="truncate text-sm font-semibold text-brand-ink">
-                  {user.name}
-                </p>
-                <p className="text-xs text-brand-muted">{user.role} Account</p>
+              <div className="flex items-center gap-3 rounded-xl bg-brand-bg px-3.5 py-2.5">
+                <UserAvatar
+                  name={user.name}
+                  image={user.image}
+                  sizeClass="h-10 w-10"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-brand-ink">
+                    {user.name}
+                  </p>
+                  {user.email && (
+                    <p className="truncate text-xs text-brand-muted">
+                      {user.email}
+                    </p>
+                  )}
+                  <span className="mt-1 inline-block rounded-full bg-brand-primary-soft px-2 py-0.5 text-[10px] font-semibold text-brand-primary">
+                    {user.role}
+                  </span>
+                </div>
               </div>
               <button
                 type="button"

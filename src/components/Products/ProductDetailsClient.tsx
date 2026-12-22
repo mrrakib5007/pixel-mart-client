@@ -23,7 +23,9 @@ import {
 import ProductCard, {
   type ProductCardItem,
 } from "@/components/Cards/ProductCard";
+import { useCart } from "@/context/CartContext";
 import { apiUrl } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 
 interface ProductReviewItem {
   _id?: string;
@@ -71,6 +73,8 @@ export default function ProductDetailsClient() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const productId = params?.id || "";
+  const { data: session } = authClient.useSession();
+  const { addToCart, isInCart } = useCart();
 
   const [product, setProduct] = useState<ProductDetails | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<ProductCardItem[]>([]);
@@ -148,12 +152,65 @@ export default function ProductDetailsClient() {
     return () => controller.abort();
   }, [productId]);
 
-  const handleGuestPurchaseAction = (actionLabel: string) => {
-    const targetSlug = product?.slug || productId;
-    toast.error(`Please login to ${actionLabel}.`);
-    router.push(
-      `/login?redirect=${encodeURIComponent(`/products/${targetSlug}`)}`
-    );
+  const handlePurchaseAction = (mode: "buy" | "cart") => {
+    if (!product) return;
+
+    const targetSlug = product.slug || productId;
+    if (!session?.user) {
+      toast.error(
+        mode === "buy"
+          ? "Please login to buy this product."
+          : "Please login to add items to your cart."
+      );
+      router.push(
+        `/login?redirect=${encodeURIComponent(`/products/${targetSlug}`)}`
+      );
+      return;
+    }
+
+    const sessionUser = session.user as {
+      id: string;
+      role?: string;
+      status?: string;
+    };
+
+    if (sessionUser.status === "Blocked") {
+      toast.error("Your account is blocked.");
+      return;
+    }
+
+    if ((sessionUser.role || "Buyer") !== "Buyer") {
+      toast.error("Only Buyer accounts can purchase products.");
+      return;
+    }
+
+    if (product.sellerId === sessionUser.id) {
+      toast.error("Sellers cannot purchase their own products.");
+      return;
+    }
+
+    const result = addToCart({
+      id: product._id,
+      slug: product.slug,
+      name: product.name,
+      category: product.category,
+      thumbnail: product.thumbnail,
+      fileType: product.fileType,
+      sellerName: product.sellerName,
+      price: product.price,
+      discountPrice: product.discountPrice,
+    });
+
+    if (mode === "buy") {
+      router.push("/checkout");
+      return;
+    }
+
+    if (result.added) {
+      toast.success("Added to cart!");
+    } else {
+      toast("This product is already in your cart.");
+    }
   };
 
   if (isLoading) {
@@ -375,7 +432,7 @@ export default function ProductDetailsClient() {
               <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={() => handleGuestPurchaseAction("buy this product")}
+                  onClick={() => handlePurchaseAction("buy")}
                   className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary px-5 text-sm font-bold text-white shadow-xs transition-colors duration-150 hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
                   <Zap className="h-4 w-4" aria-hidden="true" />
@@ -384,13 +441,13 @@ export default function ProductDetailsClient() {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    handleGuestPurchaseAction("add items to your cart")
-                  }
+                  onClick={() => handlePurchaseAction("cart")}
                   className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-border bg-brand-surface px-5 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:border-brand-primary/40 hover:bg-brand-primary-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
                   <ShoppingCart className="h-4 w-4" aria-hidden="true" />
-                  <span>Add to Cart</span>
+                  <span>
+                    {isInCart(product._id) ? "In Cart" : "Add to Cart"}
+                  </span>
                 </button>
               </div>
             </div>
