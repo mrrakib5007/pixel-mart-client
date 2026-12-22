@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Package,
   ShoppingBag,
   User,
   X,
@@ -24,7 +25,8 @@ export type DashboardIconKey =
   | "overview"
   | "purchases"
   | "reviews"
-  | "profile";
+  | "profile"
+  | "products";
 
 export interface DashboardNavItem {
   label: string;
@@ -44,6 +46,7 @@ const ICONS: Record<DashboardIconKey, React.ComponentType<{ className?: string }
   purchases: ShoppingBag,
   reviews: MessageSquare,
   profile: User,
+  products: Package,
 };
 
 function getInitials(name: string): string {
