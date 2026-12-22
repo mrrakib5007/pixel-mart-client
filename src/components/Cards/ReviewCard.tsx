@@ -1,12 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { BadgeCheck, Quote, Star } from "lucide-react";
 
 export interface ReviewCardItem {
   id: string;
   reviewerName: string;
+  reviewerImage?: string | null;
   rating: number;
   comment: string;
   productName: string;
@@ -30,6 +32,8 @@ function getInitials(name: string): string {
 export default function ReviewCard({ review, index = 0 }: ReviewCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const initials = getInitials(review.reviewerName);
+  const [imgFailed, setImgFailed] = useState(false);
+  const showAvatar = Boolean(review.reviewerImage && !imgFailed);
 
   return (
     <motion.article
@@ -86,8 +90,18 @@ export default function ReviewCard({ review, index = 0 }: ReviewCardProps) {
       {/* Reviewer */}
       <div className="mt-auto pt-5">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-primary-soft text-xs font-bold text-brand-primary">
-            {initials}
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand-primary/20 bg-brand-primary-soft text-xs font-bold text-brand-primary">
+            {showAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={review.reviewerImage as string}
+                alt={review.reviewerName}
+                onError={() => setImgFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{initials}</span>
+            )}
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1">
@@ -99,7 +113,12 @@ export default function ReviewCard({ review, index = 0 }: ReviewCardProps) {
                 aria-label="Verified Purchaser"
               />
             </div>
-            <p className="text-[11px] text-brand-muted">Verified Buyer</p>
+            <Link
+              href={`/products/${review.productSlug}`}
+              className="mt-0.5 block truncate text-[11px] font-medium text-brand-primary hover:underline"
+            >
+              {review.productName}
+            </Link>
           </div>
         </div>
       </div>

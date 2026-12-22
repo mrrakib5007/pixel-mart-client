@@ -213,7 +213,41 @@ export default function SellerEarningsClient() {
           <Calendar className="h-4 w-4 text-brand-primary" aria-hidden="true" />
         </div>
 
-        <div className="mt-4 overflow-x-auto">
+        {/* Mobile Card View */}
+        <div className="mt-4 space-y-3 md:hidden">
+          {monthlyBreakdown.map((m) => (
+            <div
+              key={`${m.key}-m`}
+              className="rounded-xl border border-brand-border bg-brand-bg/40 p-3.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-brand-ink">{m.label}</span>
+                <span className="text-xs text-brand-muted">{m.sales} sold</span>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <p className="text-[10px] text-brand-muted">Gross</p>
+                  <p className="font-semibold text-brand-ink">${m.gross.toFixed(2)}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-brand-muted">Fee (10%)</p>
+                  <p className="font-semibold text-amber-700">
+                    -${m.commission.toFixed(2)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] text-brand-muted">Net (90%)</p>
+                  <p className="font-bold text-emerald-700">
+                    ${m.netEarnings.toFixed(2)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="mt-4 hidden overflow-x-auto md:block">
           <table className="w-full min-w-150 text-left text-sm">
             <thead className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted">
               <tr>
@@ -266,8 +300,55 @@ export default function SellerEarningsClient() {
             No verified earnings recorded yet.
           </p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-170 text-left text-sm">
+          <>
+            {/* Mobile Card View */}
+            <div className="mt-4 space-y-3 md:hidden">
+              {history.map((item, idx) => (
+                <div
+                  key={`${item.orderCode}-hm-${idx}`}
+                  className="rounded-xl border border-brand-border bg-brand-bg/40 p-3.5"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono font-bold text-brand-ink">
+                      {item.orderCode}
+                    </span>
+                    <span className="text-brand-muted">
+                      {formatDate(item.purchaseDate)}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/products/${item.productSlug}`}
+                    className="mt-1 block truncate text-sm font-semibold text-brand-ink hover:text-brand-primary"
+                  >
+                    {item.productName}
+                  </Link>
+                  <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <p className="text-[10px] text-brand-muted">Gross</p>
+                      <p className="font-semibold text-brand-ink">
+                        ${item.grossSale.toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-brand-muted">Fee (10%)</p>
+                      <p className="font-semibold text-amber-700">
+                        -${item.commission.toFixed(2)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-brand-muted">Net (90%)</p>
+                      <p className="font-bold text-emerald-700">
+                        ${item.netEarnings.toFixed(2)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="mt-4 hidden overflow-x-auto md:block">
+              <table className="w-full min-w-170 text-left text-sm">
               <thead className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 <tr>
                   <th className="px-4 py-3">Order ID</th>
@@ -309,6 +390,7 @@ export default function SellerEarningsClient() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>

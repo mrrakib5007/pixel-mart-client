@@ -319,7 +319,46 @@ export default function AdminSellersClient() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-xs">
-          <div className="overflow-x-auto">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-brand-border/80 md:hidden">
+            {applications.map((app) => (
+              <div key={`${app._id}-m`} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-brand-ink">
+                      {app.storeName}
+                    </p>
+                    <p className="truncate text-xs text-brand-muted">
+                      {app.applicantName} ({app.applicantEmail})
+                    </p>
+                  </div>
+                  <span
+                    className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(
+                      app.status
+                    )}`}
+                  >
+                    {app.status}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1 text-xs text-brand-muted">
+                  <span>
+                    {app.primaryCategory} - {formatDate(app.createdAt)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openReviewModal(app)}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-brand-border bg-white px-3 py-1.5 text-xs font-semibold text-brand-ink"
+                  >
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    Review
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-190 text-left text-sm">
               <thead className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 <tr>

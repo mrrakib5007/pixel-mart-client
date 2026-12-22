@@ -271,7 +271,74 @@ export default function BuyerPurchasesClient() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-brand-border bg-brand-surface shadow-xs">
-          <div className="overflow-x-auto">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-brand-border/80 md:hidden">
+            {orders.map((order) => {
+              const isPaid = order.paymentStatus === "Paid";
+              return (
+                <div key={order._id} className="space-y-3 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-bold text-brand-ink">
+                      {order.orderCode}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          isPaid
+                            ? "bg-brand-primary-soft text-brand-primary"
+                            : "bg-amber-50 text-brand-accent"
+                        }`}
+                      >
+                        {order.paymentStatus}
+                      </span>
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                          order.orderStatus === "Completed"
+                            ? "bg-emerald-50 text-brand-primary-hover"
+                            : "bg-slate-100 text-brand-muted"
+                        }`}
+                      >
+                        {order.orderStatus}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-sm font-semibold text-brand-ink">
+                    {order.items?.length === 1
+                      ? order.items[0].name
+                      : `${order.items?.[0]?.name || "Digital Asset"} (+${
+                          (order.items?.length || 1) - 1
+                        } more)`}
+                  </p>
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <div className="text-xs text-brand-muted">
+                      <span>
+                        {new Date(order.createdAt).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                      </span>
+                      <span className="mx-1.5">-</span>
+                      <span className="font-jakarta text-sm font-bold text-brand-ink">
+                        ${order.finalAmount.toFixed(2)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedOrder(order)}
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-brand-border bg-brand-bg px-3 text-xs font-semibold text-brand-ink transition-colors hover:border-brand-primary/40 hover:bg-brand-primary-soft hover:text-brand-primary"
+                    >
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Details &amp; Files</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-175 text-left text-sm">
               <thead className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 <tr>

@@ -241,7 +241,50 @@ export default function SellerSalesClient() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-xs">
-          <div className="overflow-x-auto">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-brand-border/80 md:hidden">
+            {sales.map((row, idx) => (
+              <div key={`${row.orderCode}-${row.productId}-m-${idx}`} className="space-y-2 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-brand-ink">
+                    {row.orderCode}
+                  </span>
+                  <span className="text-xs text-brand-muted">
+                    {formatDate(row.purchaseDate)}
+                  </span>
+                </div>
+                <Link
+                  href={`/products/${row.productSlug}`}
+                  className="block truncate text-sm font-semibold text-brand-ink hover:text-brand-primary"
+                >
+                  {row.productName}
+                </Link>
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-brand-bg p-2.5 text-xs">
+                  <div>
+                    <p className="text-[10px] text-brand-muted">Gross (x{row.quantity})</p>
+                    <p className="font-semibold text-brand-ink">
+                      ${row.grossSale.toFixed(2)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-brand-muted">Fee (10%)</p>
+                    <p className="font-semibold text-amber-700">
+                      -${row.commission.toFixed(2)}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] text-brand-muted">Net (90%)</p>
+                    <p className="font-bold text-emerald-700">
+                      ${row.netEarnings.toFixed(2)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-190 text-left text-sm">
               <thead className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 <tr>

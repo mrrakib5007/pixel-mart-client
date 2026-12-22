@@ -383,7 +383,89 @@ export default function AdminUsersClient() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-xs">
-          <div className="overflow-x-auto">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-brand-border/80 md:hidden">
+            {users.map((u) => {
+              const isBlocked = u.status === "Blocked";
+              return (
+                <div key={`${u.id}-m`} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserAvatar name={u.name} image={u.image} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-brand-ink">
+                          {u.name}
+                        </p>
+                        <p className="truncate text-xs text-brand-muted">
+                          {u.email}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        isBlocked
+                          ? "bg-red-50 text-red-700"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {u.status}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-2">
+                      <select
+                        aria-label={`Change role for ${u.name}`}
+                        value={u.role}
+                        disabled={updatingRoleId === u.id}
+                        onChange={(e) =>
+                          handleRoleChange(
+                            u,
+                            e.target.value as "Buyer" | "Seller" | "Admin"
+                          )
+                        }
+                        className={`rounded-lg border border-brand-border px-2.5 py-1 text-xs font-semibold ${getRoleBadgeClass(
+                          u.role
+                        )}`}
+                      >
+                        <option value="Buyer">Buyer</option>
+                        <option value="Seller">Seller</option>
+                        <option value="Admin">Admin</option>
+                      </select>
+                      <span className="text-[11px] text-brand-muted">
+                        {formatDate(u.createdAt)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setViewUser(u)}
+                        aria-label={`View details for ${u.name}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-brand-border bg-white text-brand-ink"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStatusTarget(u)}
+                        className={`inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                          isBlocked
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-red-200 bg-red-50 text-red-700"
+                        }`}
+                      >
+                        {isBlocked ? "Unblock" : "Block"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-195 text-left text-sm">
               <thead className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 <tr>

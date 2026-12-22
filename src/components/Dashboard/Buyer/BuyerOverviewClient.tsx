@@ -210,50 +210,91 @@ export default function BuyerOverviewClient() {
               </Link>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-125 text-left text-sm">
-                <thead>
-                  <tr className="border-b border-brand-border text-xs font-semibold uppercase tracking-wider text-brand-muted">
-                    <th className="py-2.5 pr-3">Order ID</th>
-                    <th className="py-2.5 pr-3">Products</th>
-                    <th className="py-2.5 pr-3">Date</th>
-                    <th className="py-2.5 pr-3">Amount</th>
-                    <th className="py-2.5 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-brand-border/70">
-                  {data.recentPurchases.map((order) => (
-                    <tr key={order._id} className="text-xs sm:text-sm">
-                      <td className="py-3 pr-3 font-mono text-xs font-semibold text-brand-ink">
+            <>
+              {/* Mobile Card View */}
+              <div className="space-y-3 md:hidden">
+                {data.recentPurchases.map((order) => (
+                  <div
+                    key={order._id}
+                    className="rounded-xl border border-brand-border bg-brand-bg/40 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-brand-ink">
                         {order.orderCode}
-                      </td>
-                      <td className="py-3 pr-3 text-brand-ink">
-                        {order.items?.length === 1
-                          ? order.items[0].name
-                          : `${order.items?.[0]?.name || "Digital Asset"} +${
-                              (order.items?.length || 1) - 1
-                            }`}
-                      </td>
-                      <td className="py-3 pr-3 whitespace-nowrap text-brand-muted">
+                      </span>
+                      <span className="inline-block rounded-full bg-brand-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary">
+                        {order.paymentStatus}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 truncate text-sm font-semibold text-brand-ink">
+                      {order.items?.length === 1
+                        ? order.items[0].name
+                        : `${order.items?.[0]?.name || "Digital Asset"} +${
+                            (order.items?.length || 1) - 1
+                          }`}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between text-xs text-brand-muted">
+                      <span>
                         {new Date(order.createdAt).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",
                           year: "numeric",
                         })}
-                      </td>
-                      <td className="py-3 pr-3 font-semibold text-brand-ink">
+                      </span>
+                      <span className="font-bold text-brand-ink">
                         ${order.finalAmount.toFixed(2)}
-                      </td>
-                      <td className="py-3 text-right">
-                        <span className="inline-block rounded-full bg-brand-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary">
-                          {order.paymentStatus}
-                        </span>
-                      </td>
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full min-w-125 text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-brand-border text-xs font-semibold uppercase tracking-wider text-brand-muted">
+                      <th className="py-2.5 pr-3">Order ID</th>
+                      <th className="py-2.5 pr-3">Products</th>
+                      <th className="py-2.5 pr-3">Date</th>
+                      <th className="py-2.5 pr-3">Amount</th>
+                      <th className="py-2.5 text-right">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-brand-border/70">
+                    {data.recentPurchases.map((order) => (
+                      <tr key={order._id} className="text-xs sm:text-sm">
+                        <td className="py-3 pr-3 font-mono text-xs font-semibold text-brand-ink">
+                          {order.orderCode}
+                        </td>
+                        <td className="py-3 pr-3 text-brand-ink">
+                          {order.items?.length === 1
+                            ? order.items[0].name
+                            : `${order.items?.[0]?.name || "Digital Asset"} +${
+                                (order.items?.length || 1) - 1
+                              }`}
+                        </td>
+                        <td className="py-3 pr-3 whitespace-nowrap text-brand-muted">
+                          {new Date(order.createdAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </td>
+                        <td className="py-3 pr-3 font-semibold text-brand-ink">
+                          ${order.finalAmount.toFixed(2)}
+                        </td>
+                        <td className="py-3 text-right">
+                          <span className="inline-block rounded-full bg-brand-primary-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary">
+                            {order.paymentStatus}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
 

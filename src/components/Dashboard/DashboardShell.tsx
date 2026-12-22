@@ -7,6 +7,8 @@ import toast from "react-hot-toast";
 import {
   ArrowLeft,
   ChevronDown,
+  ClipboardList,
+  CreditCard,
   Home,
   LayoutDashboard,
   LogOut,
@@ -36,7 +38,9 @@ export type DashboardIconKey =
   | "sales"
   | "earnings"
   | "users"
-  | "sellers";
+  | "sellers"
+  | "orders"
+  | "payments";
 
 export interface DashboardNavItem {
   label: string;
@@ -62,6 +66,8 @@ const ICONS: Record<DashboardIconKey, React.ComponentType<{ className?: string }
   earnings: Wallet,
   users: Users,
   sellers: UserCheck,
+  orders: ClipboardList,
+  payments: CreditCard,
 };
 
 function getInitials(name: string): string {

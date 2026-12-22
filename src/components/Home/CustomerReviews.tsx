@@ -1,52 +1,39 @@
 "use client";
 
-import React from "react";
-import { motion, useReducedMotion } from "motion/react";
+import React, { useEffect, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import ReviewCard, {
   type ReviewCardItem,
 } from "@/components/Cards/ReviewCard";
-
-const DEMO_REVIEWS: ReviewCardItem[] = [
-  {
-    id: "rev-1",
-    reviewerName: "Tanvir Ahmed",
-    rating: 5,
-    comment:
-      "Smooth activation and instant access right after checkout. Saved me hours of manual marketing work.",
-    productName: "WA Sender Pro Marketing Automation Tool",
-    productSlug: "wa-sender-pro-marketing-tool",
-  },
-  {
-    id: "rev-2",
-    reviewerName: "Nusrat Jahan",
-    rating: 5,
-    comment:
-      "Clean TypeScript code and well-structured Tailwind components. Launched our SaaS MVP over one weekend.",
-    productName: "SaaSify Next.js 16 & Tailwind Starter Template",
-    productSlug: "saasify-nextjs-starter-template",
-  },
-  {
-    id: "rev-3",
-    reviewerName: "Rafiqul Islam",
-    rating: 5,
-    comment:
-      "Verified license worked on the first try and dashboard download history is super convenient.",
-    productName: "Adobe Creative Cloud All Apps License (1 Year)",
-    productSlug: "adobe-creative-cloud-all-apps",
-  },
-  {
-    id: "rev-4",
-    reviewerName: "Farhana Rahman",
-    rating: 4,
-    comment:
-      "Great value for money and fast delivery. Clear instructions made setup effortless for our team.",
-    productName: "ChatGPT Plus & GPT-4o Pro Subscription (1 Year)",
-    productSlug: "ai-chatgpt-pro-subscription",
-  },
-];
+import { apiUrl } from "@/lib/api";
 
 export default function CustomerReviews() {
   const prefersReducedMotion = useReducedMotion();
+  const [reviews, setReviews] = useState<ReviewCardItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(apiUrl("/api/products/reviews?limit=8"), {
+      signal: controller.signal,
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (Array.isArray(json?.data)) {
+          setReviews(json.data);
+        }
+      })
+      .catch(() => {
+        // Leave empty on network abort/error
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
 
   return (
     <section
@@ -67,15 +54,27 @@ export default function CustomerReviews() {
           </p>
         </div>
 
-        {/* Reduced-motion fallback: static 4-column grid */}
-        {prefersReducedMotion ? (
+        {isLoading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {DEMO_REVIEWS.map((review, index) => (
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-52 animate-pulse rounded-2xl border border-brand-border bg-brand-surface"
+              />
+            ))}
+          </div>
+        ) : reviews.length === 0 ? (
+          <div className="rounded-2xl border border-brand-border bg-brand-surface p-8 text-center text-sm text-brand-muted">
+            No customer reviews available yet.
+          </div>
+        ) : prefersReducedMotion ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {reviews.map((review, index) => (
               <ReviewCard key={review.id} review={review} index={index} />
             ))}
           </div>
         ) : (
-          /* Infinite left-sliding review marquee */
+          /* Infinite left-sliding review marquee (pauses on hover) */
           <div className="relative overflow-hidden">
             {/* Soft left & right edge fades */}
             <div
@@ -87,20 +86,9 @@ export default function CustomerReviews() {
               className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l from-brand-bg to-transparent sm:w-16"
             />
 
-            <motion.div
-              className="flex w-max gap-5 py-1"
-              animate={{ x: ["0%", "-50%"] }}
-              transition={{
-                x: {
-                  repeat: Infinity,
-                  repeatType: "loop",
-                  duration: 28,
-                  ease: "linear",
-                },
-              }}
-            >
+            <div className="animate-review-marquee flex w-max gap-5 py-1">
               {/* Primary set */}
-              {DEMO_REVIEWS.map((review, index) => (
+              {reviews.map((review, index) => (
                 <div
                   key={`primary-${review.id}`}
                   className="w-72 shrink-0 sm:w-80"
@@ -110,7 +98,7 @@ export default function CustomerReviews() {
               ))}
 
               {/* Duplicate set for seamless infinite loop */}
-              {DEMO_REVIEWS.map((review, index) => (
+              {reviews.map((review, index) => (
                 <div
                   key={`dup-${review.id}`}
                   aria-hidden="true"
@@ -119,7 +107,7 @@ export default function CustomerReviews() {
                   <ReviewCard review={review} index={index} />
                 </div>
               ))}
-            </motion.div>
+            </div>
           </div>
         )}
       </div>

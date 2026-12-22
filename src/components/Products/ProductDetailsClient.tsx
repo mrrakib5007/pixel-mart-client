@@ -30,9 +30,44 @@ import { authClient } from "@/lib/auth-client";
 interface ProductReviewItem {
   _id?: string;
   reviewerName: string;
+  reviewerImage?: string | null;
   rating: number;
   comment: string;
   createdAt?: string;
+}
+
+function ReviewerAvatar({
+  name,
+  image,
+}: {
+  name: string;
+  image?: string | null;
+}) {
+  const [failed, setFailed] = useState(false);
+  const showImage = Boolean(image && !failed);
+  const initials =
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || "")
+      .join("") || "U";
+
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand-primary/20 bg-brand-primary text-xs font-bold text-white">
+      {showImage ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={image as string}
+          alt={name}
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span>{initials}</span>
+      )}
+    </span>
+  );
 }
 
 interface ProductDetails {
@@ -58,15 +93,6 @@ interface ProductDetails {
   reviews?: ProductReviewItem[];
   updatedAt?: string;
   createdAt?: string;
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || "")
-    .join("");
 }
 
 export default function ProductDetailsClient() {
@@ -654,9 +680,10 @@ export default function ProductDetailsClient() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-primary text-xs font-bold text-white">
-                          {getInitials(rev.reviewerName)}
-                        </span>
+                        <ReviewerAvatar
+                          name={rev.reviewerName}
+                          image={rev.reviewerImage}
+                        />
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <p className="font-jakarta text-sm font-bold text-brand-ink">

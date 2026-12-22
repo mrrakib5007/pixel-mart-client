@@ -478,7 +478,135 @@ export default function SellerProductsClient() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-brand-border bg-white shadow-xs">
-          <div className="overflow-x-auto">
+          {/* Mobile Card View */}
+          <div className="divide-y divide-brand-border/80 md:hidden">
+            {products.map((product) => {
+              const hasDiscount =
+                product.discountPrice !== null &&
+                product.discountPrice !== undefined &&
+                product.discountPrice < product.price;
+              const displayPrice = hasDiscount
+                ? product.discountPrice
+                : product.price;
+              const isArchived = product.status === "Archived";
+
+              return (
+                <div key={product._id} className="space-y-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-brand-border bg-slate-100">
+                      {product.thumbnail ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={product.thumbnail}
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-400">
+                          Asset
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="truncate text-sm font-bold text-brand-ink">
+                          {product.name}
+                        </p>
+                        <span
+                          className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getStatusBadgeClass(
+                            product.status
+                          )}`}
+                        >
+                          {product.status}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-brand-muted">
+                        {product.category}
+                      </p>
+                      {product.status === "Rejected" &&
+                        product.rejectionReason && (
+                          <p className="mt-1 text-[11px] leading-snug text-red-600">
+                            Reason: {product.rejectionReason}
+                          </p>
+                        )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
+                    <div className="flex items-center gap-3">
+                      <span className="font-bold text-brand-ink">
+                        ${displayPrice}
+                      </span>
+                      <span>{product.totalSales || 0} sales</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                        {product.rating > 0 ? product.rating.toFixed(1) : "0.0"}
+                      </span>
+                    </div>
+                    <span>{formatDate(product.createdAt)}</span>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                    <Link
+                      href={`/products/${product.slug}`}
+                      title="View product details"
+                      aria-label={`View details for ${product.name}`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-brand-border bg-white text-brand-ink transition hover:border-brand-primary hover:bg-brand-primary-soft hover:text-brand-primary"
+                    >
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(product)}
+                      title="Edit product details"
+                      aria-label={`Edit ${product.name}`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-brand-border bg-white text-brand-ink transition hover:border-brand-primary hover:bg-brand-primary-soft hover:text-brand-primary"
+                    >
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={archivingId === product._id}
+                      onClick={() => handleToggleArchive(product)}
+                      title={
+                        isArchived
+                          ? "Restore to store"
+                          : "Archive (hide from store)"
+                      }
+                      aria-label={
+                        isArchived
+                          ? `Restore ${product.name} to store`
+                          : `Archive ${product.name} from store`
+                      }
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition disabled:opacity-50 ${
+                        isArchived
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-amber-200 bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {isArchived ? (
+                        <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Archive className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(product)}
+                      title="Delete product"
+                      aria-label={`Delete ${product.name}`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-195 text-left text-sm">
               <thead className="border-b border-brand-border bg-brand-bg/70 text-xs font-semibold uppercase tracking-wider text-brand-muted">
                 <tr>
