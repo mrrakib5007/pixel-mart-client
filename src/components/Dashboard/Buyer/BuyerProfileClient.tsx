@@ -171,11 +171,12 @@ export default function BuyerProfileClient() {
         body: formData,
       });
       const json = await res.json();
-      if (!res.ok || !json.url) {
+      const uploadedUrl = json.data?.url || json.url;
+      if (!res.ok || !uploadedUrl) {
         throw new Error(json.message || "Failed to upload photo.");
       }
 
-      setImage(json.url);
+      setImage(uploadedUrl);
       setImgFailed(false);
       toast.success("Photo uploaded. Click Save Profile to apply.");
     } catch (err) {

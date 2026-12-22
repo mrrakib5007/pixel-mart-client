@@ -13,6 +13,7 @@ import {
   Menu,
   MessageSquare,
   Package,
+  PlusCircle,
   ShoppingBag,
   User,
   X,
@@ -26,7 +27,8 @@ export type DashboardIconKey =
   | "purchases"
   | "reviews"
   | "profile"
-  | "products";
+  | "products"
+  | "addProduct";
 
 export interface DashboardNavItem {
   label: string;
@@ -47,6 +49,7 @@ const ICONS: Record<DashboardIconKey, React.ComponentType<{ className?: string }
   reviews: MessageSquare,
   profile: User,
   products: Package,
+  addProduct: PlusCircle,
 };
 
 function getInitials(name: string): string {
@@ -148,13 +151,15 @@ function DashboardContent({
     };
   }, [isProfileMenuOpen]);
 
-  const isActive = (href: string) => {
-    const baseHref = navItems[0]?.href;
-    if (href === baseHref) return pathname === href;
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const baseHref = navItems[0]?.href;
+  const activeNav = navItems
+    .filter((item) => {
+      if (item.href === baseHref) return pathname === item.href;
+      return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    })
+    .sort((a, b) => b.href.length - a.href.length)[0];
 
-  const activeNav = navItems.find((item) => isActive(item.href));
+  const isActive = (href: string) => activeNav?.href === href;
   const pageTitle = activeNav ? activeNav.label : "Dashboard";
 
   const handleLogout = async () => {
