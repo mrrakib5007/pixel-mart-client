@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -10,24 +10,103 @@ import {
   Loader2,
   ShieldCheck,
   ShoppingBag,
+  Tag,
   Trash2,
+  X,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { apiUrl } from "@/lib/api";
 
+interface SuggestedCoupon {
+  code: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  minOrderAmount: number;
+}
+
 export default function CheckoutClient() {
   const { items, removeFromCart, clearCart } = useCart();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    couponDiscount: number;
+  } | null>(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [suggestedCoupons, setSuggestedCoupons] = useState<SuggestedCoupon[]>(
+    []
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadAvailableCoupons() {
+      try {
+        const res = await fetch(apiUrl("/api/orders/available-coupons"), {
+          credentials: "include",
+        });
+        const json = await res.json();
+        if (!cancelled && res.ok && json.success && Array.isArray(json.data)) {
+          setSuggestedCoupons(json.data);
+        }
+      } catch {
+        // Ignore silent coupon suggestion load failures
+      }
+    }
+    loadAvailableCoupons();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const subtotal = items.reduce((sum, item) => sum + item.price, 0);
-  const finalAmount = items.reduce((sum, item) => {
+  const productTotal = items.reduce((sum, item) => {
     const hasDiscount =
       typeof item.discountPrice === "number" &&
       item.discountPrice > 0 &&
       item.discountPrice < item.price;
     return sum + (hasDiscount ? (item.discountPrice as number) : item.price);
   }, 0);
-  const discountAmount = Math.max(0, subtotal - finalAmount);
+  const productDiscount = Math.max(0, subtotal - productTotal);
+  const couponDiscount = appliedCoupon ? appliedCoupon.couponDiscount : 0;
+  const finalAmount = Math.max(0.5, productTotal - couponDiscount);
+  const discountAmount = productDiscount + couponDiscount;
+
+  const handleApplyCoupon = async (overrideCode?: string) => {
+    const code = (overrideCode ?? couponInput).trim().toUpperCase();
+    if (!code) {
+      toast.error("Please enter a coupon code.");
+      return;
+    }
+
+    setApplyingCoupon(true);
+    try {
+      const res = await fetch(apiUrl("/api/orders/validate-coupon"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          productIds: items.map((item) => item.id),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.message || "Invalid coupon code.");
+        return;
+      }
+
+      setAppliedCoupon({
+        code: json.data.code,
+        couponDiscount: Number(json.data.couponDiscount || 0),
+      });
+      setCouponInput(json.data.code);
+      toast.success(json.message || "Coupon applied!");
+    } catch {
+      toast.error("Unable to validate coupon right now.");
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const handleStripeCheckout = async () => {
     if (items.length === 0) {
@@ -46,6 +125,7 @@ export default function CheckoutClient() {
         body: JSON.stringify({
           productIds: items.map((item) => item.id),
           clientOrigin: window.location.origin,
+          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
         }),
       });
 
@@ -204,10 +284,98 @@ export default function CheckoutClient() {
                     -${discountAmount.toFixed(2)}
                   </span>
                 </div>
+                {appliedCoupon && (
+                  <div className="flex items-center justify-between text-xs text-brand-primary">
+                    <span>Coupon ({appliedCoupon.code})</span>
+                    <span>-${couponDiscount.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between border-t border-brand-border pt-3 font-jakarta text-base font-extrabold text-brand-ink">
                   <span>Final Amount</span>
                   <span>${finalAmount.toFixed(2)}</span>
                 </div>
+              </div>
+
+              {/* Coupon Input */}
+              <div className="mt-4">
+                <label
+                  htmlFor="checkout-coupon"
+                  className="block text-xs font-semibold text-brand-ink"
+                >
+                  Have a coupon code?
+                </label>
+                <div className="mt-1.5 flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-muted" />
+                    <input
+                      id="checkout-coupon"
+                      type="text"
+                      value={couponInput}
+                      disabled={Boolean(appliedCoupon)}
+                      onChange={(e) =>
+                        setCouponInput(e.target.value.toUpperCase())
+                      }
+                      placeholder="Enter code (e.g. PIXEL20)"
+                      className="h-10 w-full rounded-xl border border-brand-border bg-brand-bg pl-9 pr-3 text-xs font-semibold uppercase text-brand-ink focus:border-brand-primary focus:outline-none disabled:opacity-70"
+                    />
+                  </div>
+                  {appliedCoupon ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponInput("");
+                      }}
+                      className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3.5 text-xs font-semibold text-brand-error hover:bg-red-100"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={applyingCoupon}
+                      onClick={() => handleApplyCoupon()}
+                      className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-brand-border bg-brand-bg px-4 text-xs font-semibold text-brand-ink hover:border-brand-primary/40 hover:text-brand-primary disabled:opacity-60"
+                    >
+                      {applyingCoupon ? "Checking..." : "Apply"}
+                    </button>
+                  )}
+                </div>
+
+                {suggestedCoupons.length > 0 && !appliedCoupon && (
+                  <div className="mt-2.5">
+                    <p className="text-[11px] font-medium text-brand-muted">
+                      Available coupons (click to apply):
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {suggestedCoupons.map((c) => (
+                        <button
+                          key={c.code}
+                          type="button"
+                          disabled={applyingCoupon}
+                          onClick={() => {
+                            setCouponInput(c.code);
+                            handleApplyCoupon(c.code);
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-brand-primary/40 bg-brand-primary-soft/60 px-2.5 py-1 text-[11px] font-semibold text-brand-primary transition-colors hover:bg-brand-primary hover:text-white disabled:opacity-50"
+                        >
+                          <span>{c.code}</span>
+                          <span className="opacity-85">
+                            (
+                            {c.discountType === "percent"
+                              ? `${c.discountValue}% off`
+                              : `$${c.discountValue.toFixed(2)} off`}
+                            {c.minOrderAmount > 0
+                              ? `, min $${c.minOrderAmount}`
+                              : ""}
+                            )
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button

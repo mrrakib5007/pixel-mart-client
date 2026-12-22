@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ClipboardList,
   CreditCard,
+  Heart,
   Home,
   LayoutDashboard,
   LogOut,
@@ -18,6 +19,7 @@ import {
   Package,
   PlusCircle,
   ShoppingBag,
+  Ticket,
   TrendingUp,
   User,
   UserCheck,
@@ -42,7 +44,9 @@ export type DashboardIconKey =
   | "sellers"
   | "orders"
   | "payments"
-  | "messages";
+  | "messages"
+  | "wishlist"
+  | "coupons";
 
 export interface DashboardNavItem {
   label: string;
@@ -71,6 +75,8 @@ const ICONS: Record<DashboardIconKey, React.ComponentType<{ className?: string }
   orders: ClipboardList,
   payments: CreditCard,
   messages: Mail,
+  wishlist: Heart,
+  coupons: Ticket,
 };
 
 function getInitials(name: string): string {

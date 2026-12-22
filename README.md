@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PixelMart - Digital Product Marketplace (Client)
 
-## Getting Started
+## Project Overview & Purpose
+**PixelMart** is a multi-vendor digital product marketplace where independent creators (Sellers) publish and sell digital products - including website templates, UI kits, source code packages, graphics, illustrations, e-books, and software tools - while customers (Buyers) discover, purchase, review, and instantly download verified assets.
 
-First, run the development server:
+This repository contains the **Next.js (App Router) frontend** for PixelMart.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Live URLs
+- **Live Website (Client):** https://pixelmart-pro.vercel.app
+- **Backend API (Server):** https://server-pixelmart-pro.vercel.app
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Key Features
+- **Public Marketplace & Discovery:**
+  - Responsive homepage with Hero search, Shop by Category (10 categories with live counts), 6 Featured Products, Trending Products, Featured Creators, Customer Reviews, How It Works, and Become a Seller CTA with Framer Motion animations.
+  - Explore Products (`/products`) with URL-synced backend search, multi-filters (category, min/max price, rating, file type), sorting, and backend pagination.
+  - Product Details (`/products/[id]`) with gallery, file metadata, order summary, and verified-purchaser reviews.
+  - Creator Storefronts (`/creators/[id]`), About (`/about`), Contact Support (`/contact`), Privacy Policy (`/privacy-policy`), Terms & Conditions (`/terms`), and custom App Router `not-found`, `loading`, and `error` boundaries.
+- **Authentication & Route Protection:**
+  - Better Auth client (`better-auth/react`) with Email/Password registration & login, Google OAuth, ImgBB profile photo upload, and role-aware `ProtectedRoute` guards that preserve authenticated sessions on page reloads.
+- **AI Product Recommendation:**
+  - Interactive AI assistant on `/products` powered by the Express Gemini API (`POST /api/ai/recommend`) with graceful loading and error states.
+- **Cart, Wishlist, Coupons & Stripe Checkout:**
+  - Standalone Wishlist (`/wishlist`) and Checkout (`/checkout`) pages for Buyers, coupon validation with live suggestions, and Stripe Checkout flow (`/payment/success` with instant product download, `/payment/failed`, `/payment/cancelled`).
+- **Role-Based Dashboards:**
+  - **Buyer (`/dashboard/buyer`):** Overview analytics, My Purchases & instant downloads, My Reviews (create/edit/delete for purchased products only), and Profile.
+  - **Seller (`/dashboard/seller`):** Overview & monthly charts, My Products (add, edit, archive, delete), Sales history, Earnings (90% creator share / 10% platform commission), Customer Reviews, and Store Profile.
+  - **Admin (`/dashboard/admin`):** Platform Overview & MongoDB aggregation charts, User Management (role change, block/unblock), Seller Applications approval, Product moderation, Order & Payment auditing, Review moderation, Coupon & Discount management (`/dashboard/admin/coupons`), and Support Messages Inbox (`/dashboard/admin/messages`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## NPM Packages Used
+### Dependencies
+- `next` (`16.5.3`) - React App Router framework
+- `react` (`19.3.1`) & `react-dom` (`19.3.1`) - UI library
+- `better-auth` (`1.7.31`) - Authentication client with `inferAdditionalFields`
+- `lucide-react` (`1.94.0`) - Icon library
+- `motion` (`15.0.3`) - Framer Motion animations
+- `react-hot-toast` (`2.6.1`) - Toast notifications
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### DevDependencies
+- `tailwindcss` (`4.3.3`) & `@tailwindcss/turbopack` (`4.3.3`) - Utility-first CSS
+- `daisyui` (`5.8.3`) - UI component theme layer
+- `typescript` (`^5`), `@types/node`, `@types/react`, `@types/react-dom`
+- `eslint` (`^10`), `eslint-config-next` (`16.5.3`), `babel-plugin-react-compiler` (`1.0.0`)
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local Setup
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Create `client/.env.local`:
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:5000
+   ```
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```

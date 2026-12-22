@@ -6,10 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import Logo from "@/components/Shared/Logo";
 import { useCart } from "@/context/CartContext";
+import { apiUrl } from "@/lib/api";
 import { authClient, getDashboardPathByRole } from "@/lib/auth-client";
 import {
   ChevronDown,
   Compass,
+  Heart,
   Home,
   LayoutDashboard,
   LogIn,
@@ -95,6 +97,7 @@ export default function Navbar({ user: propUser = null, onLogout }: NavbarProps)
 
   const [openedPath, setOpenedPath] = useState<string | null>(null);
   const [menuPath, setMenuPath] = useState<string | null>(null);
+  const [wishlistCount, setWishlistCount] = useState<number>(0);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   const isDrawerOpen = openedPath === pathname;
@@ -173,6 +176,42 @@ export default function Navbar({ user: propUser = null, onLogout }: NavbarProps)
     };
   }, [isProfileMenuOpen]);
 
+  // Sync Buyer wishlist count badge in Navbar
+  const isBuyerSession = user?.role === "Buyer";
+  useEffect(() => {
+    if (!isBuyerSession) return;
+    let cancelled = false;
+
+    async function loadWishlistCount() {
+      try {
+        const res = await fetch(apiUrl("/api/buyer/wishlist"), {
+          credentials: "include",
+        });
+        const json = await res.json();
+        if (
+          !cancelled &&
+          res.ok &&
+          json.success &&
+          Array.isArray(json.data?.productIds)
+        ) {
+          setWishlistCount(json.data.productIds.length);
+        }
+      } catch {
+        // Ignore silent background wishlist count errors
+      }
+    }
+
+    loadWishlistCount();
+    const onUpdated = () => {
+      loadWishlistCount();
+    };
+    window.addEventListener("pixelmart:wishlist-updated", onUpdated);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pixelmart:wishlist-updated", onUpdated);
+    };
+  }, [isBuyerSession]);
+
   const isActiveRoute = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -215,18 +254,33 @@ export default function Navbar({ user: propUser = null, onLogout }: NavbarProps)
             {user ? (
               <div className="flex items-center gap-2.5">
                 {user.role === "Buyer" && (
-                  <Link
-                    href="/checkout"
-                    aria-label={`Shopping cart with ${cartCount} items`}
-                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-brand-ink transition-colors hover:border-brand-primary/40 hover:bg-brand-primary-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
-                  >
-                    <ShoppingCart className="h-4.5 w-4.5" aria-hidden="true" />
-                    {cartCount > 0 && (
-                      <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[10px] font-bold text-white">
-                        {cartCount}
-                      </span>
-                    )}
-                  </Link>
+                  <>
+                    <Link
+                      href="/wishlist"
+                      aria-label={`Wishlist with ${wishlistCount} items`}
+                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-brand-ink transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                    >
+                      <Heart className="h-4.5 w-4.5" aria-hidden="true" />
+                      {wishlistCount > 0 && (
+                        <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                          {wishlistCount}
+                        </span>
+                      )}
+                    </Link>
+
+                    <Link
+                      href="/checkout"
+                      aria-label={`Shopping cart with ${cartCount} items`}
+                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-border bg-brand-surface text-brand-ink transition-colors hover:border-brand-primary/40 hover:bg-brand-primary-soft hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
+                    >
+                      <ShoppingCart className="h-4.5 w-4.5" aria-hidden="true" />
+                      {cartCount > 0 && (
+                        <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[10px] font-bold text-white">
+                          {cartCount}
+                        </span>
+                      )}
+                    </Link>
+                  </>
                 )}
 
                 <div ref={profileMenuRef} className="relative">

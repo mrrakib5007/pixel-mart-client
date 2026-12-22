@@ -21,7 +21,7 @@ export default function FeaturedProducts() {
         if (!res.ok) throw new Error("Failed to load featured products");
         const json = await res.json();
         if (!ignore && Array.isArray(json.data)) {
-          setProducts(json.data.slice(0, 8));
+          setProducts(json.data.slice(0, 6));
         }
       } catch {
         if (!ignore) setProducts([]);
@@ -66,10 +66,10 @@ export default function FeaturedProducts() {
           </Link>
         </div>
 
-        {/* 8 Featured Products Grid */}
+        {/* 6 Featured Products Grid */}
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, idx) => (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
                 className="flex h-96 animate-pulse flex-col overflow-hidden rounded-2xl border border-brand-border bg-brand-bg"
@@ -84,7 +84,7 @@ export default function FeaturedProducts() {
             ))}
           </div>
         ) : products.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((product, index) => (
               <ProductCard
                 key={product._id || product.slug || product.id || index}

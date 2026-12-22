@@ -259,11 +259,11 @@ export default function AdminMessagesClient() {
 
       {/* Content */}
       {loading ? (
-        <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-brand-border bg-brand-surface">
+        <div className="flex min-h-65 items-center justify-center rounded-2xl border border-brand-border bg-brand-surface">
           <Loader2 className="h-7 w-7 animate-spin text-brand-primary" />
         </div>
       ) : messages.length === 0 ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-2xl border border-brand-border bg-brand-surface p-8 text-center">
+        <div className="flex min-h-65 flex-col items-center justify-center rounded-2xl border border-brand-border bg-brand-surface p-8 text-center">
           <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-primary-soft text-brand-primary">
             <Mail className="h-6 w-6" />
           </div>

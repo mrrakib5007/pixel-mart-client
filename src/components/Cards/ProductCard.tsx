@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { Star, User } from "lucide-react";
+import WishlistButton from "@/components/Shared/WishlistButton";
 
 export interface ProductCardItem {
   id?: string;
@@ -72,6 +73,15 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           <span className="absolute top-3 right-3 rounded-full bg-brand-accent px-2.5 py-1 text-xs font-semibold text-white shadow-xs">
             -{discountPercent}%
           </span>
+        )}
+
+        {(product._id || product.id) && (
+          <div className="absolute top-3 left-3 z-10">
+            <WishlistButton
+              productId={String(product._id || product.id)}
+              variant="icon"
+            />
+          </div>
         )}
       </Link>
 

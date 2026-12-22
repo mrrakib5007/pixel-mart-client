@@ -26,6 +26,7 @@ import ProductCard, {
 import { useCart } from "@/context/CartContext";
 import { apiUrl } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import WishlistButton from "@/components/Shared/WishlistButton";
 
 interface ProductReviewItem {
   _id?: string;
@@ -476,6 +477,8 @@ export default function ProductDetailsClient() {
                   </span>
                 </button>
               </div>
+
+              <WishlistButton productId={product._id} variant="button" />
             </div>
 
             {/* Small Sold By Card */}
