@@ -14,6 +14,7 @@ import ProductCard, {
   type ProductCardItem,
 } from "@/components/Cards/ProductCard";
 import ProductSearch from "@/components/Shared/ProductSearch";
+import AiRecommender from "@/components/Products/AiRecommender";
 import { apiUrl } from "@/lib/api";
 
 interface PaginationMeta {
@@ -199,8 +200,11 @@ export default function ExploreProductsClient() {
         </div>
       </section>
 
-      {/* Main Content: Filters + Product Grid */}
+      {/* Main Content: AI Assistant + Filters + Product Grid */}
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <div className="mb-8">
+          <AiRecommender />
+        </div>
         {/* Mobile Filter Toggle & Sort Bar */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
