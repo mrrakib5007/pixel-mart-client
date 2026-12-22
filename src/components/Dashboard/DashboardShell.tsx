@@ -17,6 +17,8 @@ import {
   ShoppingBag,
   TrendingUp,
   User,
+  UserCheck,
+  Users,
   Wallet,
   X,
 } from "lucide-react";
@@ -32,7 +34,9 @@ export type DashboardIconKey =
   | "products"
   | "addProduct"
   | "sales"
-  | "earnings";
+  | "earnings"
+  | "users"
+  | "sellers";
 
 export interface DashboardNavItem {
   label: string;
@@ -56,6 +60,8 @@ const ICONS: Record<DashboardIconKey, React.ComponentType<{ className?: string }
   addProduct: PlusCircle,
   sales: TrendingUp,
   earnings: Wallet,
+  users: Users,
+  sellers: UserCheck,
 };
 
 function getInitials(name: string): string {

@@ -7,6 +7,12 @@ export const instant = false;
 
 const ADMIN_NAV_ITEMS: DashboardNavItem[] = [
   { label: "Overview", href: "/dashboard/admin", icon: "overview" },
+  { label: "Users", href: "/dashboard/admin/users", icon: "users" },
+  {
+    label: "Seller Applications",
+    href: "/dashboard/admin/sellers",
+    icon: "sellers",
+  },
 ];
 
 export default function AdminDashboardLayout({
