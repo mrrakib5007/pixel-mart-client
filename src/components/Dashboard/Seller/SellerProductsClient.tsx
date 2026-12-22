@@ -31,6 +31,7 @@ interface SellerProductItem {
   fileType?: string;
   fileSize?: string;
   status: "Approved" | "Pending" | "Rejected" | "Archived";
+  rejectionReason?: string | null;
   totalSales: number;
   rating: number;
   totalReviews: number;
@@ -300,7 +301,7 @@ export default function SellerProductsClient() {
         throw new Error(json.message || "Failed to update product.");
       }
 
-      toast.success("Product details updated.");
+      toast.success(json.message || "Product details updated.");
       setEditTarget(null);
       setRefreshTick((t) => t + 1);
     } catch (err) {
@@ -551,6 +552,12 @@ export default function SellerProductsClient() {
                         >
                           {product.status}
                         </span>
+                        {product.status === "Rejected" &&
+                          product.rejectionReason && (
+                            <p className="mt-1 max-w-44 text-[11px] leading-snug text-red-600">
+                              Reason: {product.rejectionReason}
+                            </p>
+                          )}
                       </td>
                       <td className="px-4 py-3.5 font-medium text-brand-ink">
                         {product.totalSales || 0}
@@ -717,7 +724,8 @@ export default function SellerProductsClient() {
                   Edit Product Details
                 </h2>
                 <p className="mt-0.5 text-xs text-brand-muted">
-                  Update listing information for {editTarget.name}
+                  Update listing information for {editTarget.name}. Updating
+                  core details returns the product to Pending for Admin review.
                 </p>
               </div>
               <button
