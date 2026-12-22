@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import {
   CheckCircle2,
@@ -31,6 +31,19 @@ const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 export default function RegisterClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawRedirect = searchParams.get("redirect");
+  const safeRedirect =
+    rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+      ? rawRedirect
+      : null;
+  const { data: session, isPending } = authClient.useSession();
+
+  useEffect(() => {
+    if (isPending || !session?.user) return;
+    const role = (session.user as { role?: string }).role;
+    router.replace(safeRedirect || getDashboardPathByRole(role));
+  }, [isPending, session, safeRedirect, router]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [photoMode, setPhotoMode] = useState<"upload" | "link">("upload");
@@ -177,6 +190,17 @@ export default function RegisterClient() {
       toast.error("Unable to start Google sign up.");
     }
   };
+
+  if (isPending || session?.user) {
+    return (
+      <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center bg-brand-bg px-4">
+        <Loader2
+          className="h-7 w-7 animate-spin text-brand-primary"
+          aria-label="Redirecting"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center bg-brand-bg px-3 py-8 sm:px-6 sm:py-12 lg:px-8">

@@ -381,19 +381,21 @@ export default function BecomeSellerClient() {
                 </div>
                 <h2 className="mt-4 font-jakarta text-xl font-bold text-brand-ink">
                   {userRole === "Seller"
-                    ? "You are already an approved Seller!"
+                    ? "You're already a PixelMart seller 🎉"
                     : "You are signed in as an Admin"}
                 </h2>
                 <p className="mx-auto mt-2 max-w-md text-sm text-brand-muted">
                   {userRole === "Seller"
-                    ? "Your creator storefront is active. Head to your Seller Dashboard to publish products and track sales."
+                    ? "Manage your products and earnings from your dashboard."
                     : "Admin accounts manage seller applications from the Admin Dashboard."}
                 </p>
                 <Link
                   href={userRole === "Seller" ? "/dashboard/seller" : "/dashboard/admin"}
                   className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2"
                 >
-                  Go to {userRole} Dashboard
+                  {userRole === "Seller"
+                    ? "Open Seller Dashboard"
+                    : "Open Admin Dashboard"}
                 </Link>
               </div>
             )}

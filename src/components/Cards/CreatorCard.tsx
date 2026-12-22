@@ -1,7 +1,6 @@
 "use client";
 
-import React from "react";
-import Image from "next/image";
+import React, { useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { BadgeCheck, Package } from "lucide-react";
@@ -12,7 +11,18 @@ export interface CreatorCardItem {
   productCount: number;
   totalSales?: number;
   primaryCategory?: string;
-  avatar: string;
+  avatar: string | null;
+}
+
+function getInitials(name: string): string {
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || "")
+      .join("") || "PM"
+  );
 }
 
 interface CreatorCardProps {
@@ -22,6 +32,8 @@ interface CreatorCardProps {
 
 export default function CreatorCard({ creator, index = 0 }: CreatorCardProps) {
   const prefersReducedMotion = useReducedMotion();
+  const [imgFailed, setImgFailed] = useState(false);
+  const showAvatar = Boolean(creator.avatar && !imgFailed);
   const productCountLabel =
     creator.productCount === 1
       ? "1 Published Product"
@@ -43,18 +55,22 @@ export default function CreatorCard({ creator, index = 0 }: CreatorCardProps) {
       className="h-full"
     >
       <Link
-        href={`/products?search=${encodeURIComponent(creator.sellerName)}`}
+        href={`/creators/${encodeURIComponent(creator.sellerId)}`}
         className="group flex h-full flex-col items-center rounded-2xl border border-brand-border bg-brand-surface p-6 text-center shadow-xs transition-all duration-200 hover:border-brand-primary/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         {/* Profile Image */}
-        <div className="relative mb-4 h-20 w-20 overflow-hidden rounded-full border-2 border-brand-primary/20 bg-brand-primary-soft shadow-xs">
-          <Image
-            src={creator.avatar}
-            alt={creator.sellerName}
-            fill
-            sizes="80px"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+        <div className="mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-2 border-brand-primary/20 bg-linear-to-br from-brand-primary to-brand-secondary text-xl font-bold text-white shadow-xs">
+          {showAvatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={creator.avatar as string}
+              alt={creator.sellerName}
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <span>{getInitials(creator.sellerName)}</span>
+          )}
         </div>
 
         {/* Display Name */}

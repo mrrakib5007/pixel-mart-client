@@ -475,7 +475,11 @@ export default function ProductDetailsClient() {
               </div>
 
               <Link
-                href={`/products?search=${encodeURIComponent(product.sellerName)}`}
+                href={
+                  product.sellerId
+                    ? `/creators/${encodeURIComponent(product.sellerId)}`
+                    : `/products?search=${encodeURIComponent(product.sellerName)}`
+                }
                 className="inline-flex h-9 shrink-0 items-center rounded-lg border border-brand-border bg-brand-bg px-3 text-xs font-semibold text-brand-ink transition-colors hover:border-brand-primary/40 hover:bg-brand-primary-soft hover:text-brand-primary"
               >
                 View Store
