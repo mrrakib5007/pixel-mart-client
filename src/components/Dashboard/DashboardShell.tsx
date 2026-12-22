@@ -12,6 +12,7 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   MessageSquare,
   Package,
@@ -40,7 +41,8 @@ export type DashboardIconKey =
   | "users"
   | "sellers"
   | "orders"
-  | "payments";
+  | "payments"
+  | "messages";
 
 export interface DashboardNavItem {
   label: string;
@@ -68,6 +70,7 @@ const ICONS: Record<DashboardIconKey, React.ComponentType<{ className?: string }
   sellers: UserCheck,
   orders: ClipboardList,
   payments: CreditCard,
+  messages: Mail,
 };
 
 function getInitials(name: string): string {
